@@ -1,0 +1,36 @@
+{
+  // ==========================================================================
+  // 파일: tsconfig.app.json
+  // 목적: 애플리케이션(src) 코드용 TypeScript 컴파일 설정
+  // 설명: strict 모드와 경로 별칭(@ → src)을 정의한다.
+  // ==========================================================================
+  "compilerOptions": {
+    "target": "ES2022",
+    "useDefineForClassFields": true,
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "skipLibCheck": true,
+
+    /* 번들러(Vite) 모드 */
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "isolatedModules": true,
+    "moduleDetection": "force",
+    "noEmit": true,
+    "jsx": "react-jsx",
+
+    /* 엄격한 타입 검사 (유지보수성 확보) */
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+    "noUncheckedSideEffectImports": true,
+
+    /* 경로 별칭: '@/core/...' → 'src/core/...' */
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["./src/*"]
+    }
+  },
+  "include": ["src"]
+}

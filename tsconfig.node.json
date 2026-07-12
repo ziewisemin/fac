@@ -1,0 +1,19 @@
+{
+  // ==========================================================================
+  // 파일: tsconfig.node.json
+  // 목적: Vite 설정 파일(vite.config.ts) 등 Node 환경 코드용 TS 설정
+  // ==========================================================================
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "isolatedModules": true,
+    "moduleDetection": "force",
+    "noEmit": true,
+    "strict": true,
+    "skipLibCheck": true
+  },
+  "include": ["vite.config.ts"]
+}

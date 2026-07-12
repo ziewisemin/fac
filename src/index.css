@@ -1,0 +1,166 @@
+/**
+ * ============================================================================
+ * 파일: src/index.css
+ * 목적: 전역 디자인 시스템 (Premium — 세련·고급·가독성 중심)
+ * 설명:
+ *   - 쿨톤 뉴트럴 + 아이리스(인디고) 액센트로 고급스러운 인상을 준다.
+ *   - 깊이감(부드러운 다층 그림자/은은한 글로우)과 상태색 chip으로 시각적 매력.
+ *   - 모든 색을 CSS 변수 토큰으로 정의 → 다크/라이트 + 브랜드 교체.
+ * ============================================================================
+ */
+
+@import 'tailwindcss';
+
+/* Tailwind dark: 유틸리티가 data-theme="dark"에 반응하도록 커스텀 변형 */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+/* ---------------------------------------------------------------------------
+ * 라이트 테마 — 쿨 화이트 + 인디고 액센트
+ * ------------------------------------------------------------------------- */
+:root,
+:root[data-theme='light'] {
+  color-scheme: light;
+
+  --bg: #f6f7fb; /* 소프트 쿨 배경 */
+  --sidebar: #ffffff;
+  --surface: #ffffff; /* 카드 */
+  --surface-2: #f1f2f8; /* 보조 채움 */
+  --surface-3: #e6e8f2;
+
+  --fg: #171922; /* 본문 */
+  --fg-muted: #5a6072; /* 보조 */
+  --fg-subtle: #9aa0b2; /* 약한 라벨 */
+
+  --border: #e8eaf2;
+  --border-strong: #d6dae8;
+
+  /* 액센트 = 에메랄드 그린 (라이트: 깊고 진하게) */
+  --accent: #059669;
+  --accent-hover: #047857;
+  --accent-fg: #ffffff;
+  --accent-soft: rgba(5, 150, 105, 0.1); /* 틴트 배경(chip/active) */
+  --accent-border: rgba(5, 150, 105, 0.24);
+  --ring: rgba(5, 150, 105, 0.35);
+
+  /* 상태색 (절제된 jewel 톤) */
+  --red: #ef4d55;
+  --red-soft: rgba(239, 77, 85, 0.12);
+  --amber: #e08a0b;
+  --amber-soft: rgba(224, 138, 11, 0.13);
+  --green: #16a06a;
+  --green-soft: rgba(22, 160, 106, 0.13);
+  --violet: #7c5cf0;
+  --violet-soft: rgba(124, 92, 240, 0.13);
+  --blue: #3b82f6;
+
+  --radius: 12px;
+  --radius-sm: 8px;
+  --shadow-sm: 0 1px 2px rgba(23, 25, 40, 0.06);
+  --shadow-md:
+    0 6px 22px -8px rgba(23, 25, 40, 0.14), 0 2px 6px -2px rgba(23, 25, 40, 0.06);
+}
+
+/* ---------------------------------------------------------------------------
+ * 다크 테마 — 딥 쿨 블랙 + 밝은 아이리스 (관제실·프리미엄)
+ * ------------------------------------------------------------------------- */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bg: #0a0b10;
+  --sidebar: #0c0e15;
+  --surface: #12141d;
+  --surface-2: #1a1d28;
+  --surface-3: #242838;
+
+  --fg: #eef0f7;
+  --fg-muted: #9aa1b5;
+  --fg-subtle: #616981;
+
+  --border: #1f2330;
+  --border-strong: #2d3242;
+
+  /* 액센트 = 에메랄드 그린 (다크: 밝고 선명하게) */
+  --accent: #34d399;
+  --accent-hover: #6ee7b7;
+  --accent-fg: #05261a;
+  --accent-soft: rgba(52, 211, 153, 0.14);
+  --accent-border: rgba(52, 211, 153, 0.3);
+  --ring: rgba(52, 211, 153, 0.45);
+
+  --red: #ff6169;
+  --red-soft: rgba(255, 97, 105, 0.15);
+  --amber: #f5ad3c;
+  --amber-soft: rgba(245, 173, 60, 0.15);
+  --green: #35d29b;
+  --green-soft: rgba(53, 210, 155, 0.15);
+  --violet: #a78bfa;
+  --violet-soft: rgba(167, 139, 250, 0.16);
+  --blue: #6ba3ff;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 12px 40px -12px rgba(0, 0, 0, 0.7);
+}
+
+/* ---------------------------------------------------------------------------
+ * 베이스
+ * ------------------------------------------------------------------------- */
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family:
+    'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont,
+    'Segoe UI', system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  font-feature-settings: 'cv01', 'ss01';
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+/* 숫자 tabular 정렬 */
+.tnum {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum';
+}
+
+h1,
+h2,
+h3 {
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+
+/* 얇은 뉴트럴 스크롤바 */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--surface-3) transparent;
+}
+*::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+*::-webkit-scrollbar-thumb {
+  background: var(--surface-3);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
