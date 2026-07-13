@@ -89,6 +89,9 @@ export interface Related {
   rul?: string;
 }
 
+/** 관련 대상 종류 키 */
+export type RelatedKey = keyof Related;
+
 /** 통합 이벤트 */
 export interface InboxEvent {
   id: string;

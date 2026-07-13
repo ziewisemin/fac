@@ -91,6 +91,7 @@ export function EventDrawer() {
   const close = useInboxStore((s) => s.closeEvent);
   const ack = useInboxStore((s) => s.ack);
   const openModal = useInboxStore((s) => s.openModal);
+  const openPeek = useInboxStore((s) => s.openPeek);
   const notify = useInboxStore((s) => s.notify);
   const navigate = useNavStore((s) => s.navigate);
   const [tab, setTab] = useState<Tab>('summary');
@@ -207,17 +208,27 @@ export function EventDrawer() {
           {relatedRows.length > 0 ? (
             <div className="grid gap-1.5">
               {relatedRows.map((m) => (
-                <div key={m.key} className="flex items-center justify-between gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2">
+                <button
+                  key={m.key}
+                  onClick={() => openPeek(m.key, e.id)}
+                  className="group flex items-center justify-between gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-left transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--surface-2)]"
+                >
                   <span className="flex items-center gap-1.5 text-[0.78rem] text-[var(--fg-muted)]"><Icon name={m.icon} size={13} />{m.label}</span>
-                  <span className="tnum text-[0.82rem] font-medium">{e.related[m.key]}</span>
-                </div>
+                  <span className="flex items-center gap-1.5">
+                    <span className="tnum text-[0.82rem] font-medium">{e.related[m.key]}</span>
+                    <Icon name="chevron-right" size={14} className="text-[var(--fg-subtle)] transition-colors group-hover:text-[var(--accent)]" />
+                  </span>
+                </button>
               ))}
+              <p className="flex items-center gap-1.5 px-1 text-[0.72rem] text-[var(--fg-subtle)]">
+                <Icon name="info" size={12} className="shrink-0" />항목을 클릭하면 상세 정보를 바로 볼 수 있습니다.
+              </p>
             </div>
           ) : (
             <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 text-center text-[0.82rem] text-[var(--fg-muted)]">연결된 대상 정보가 없습니다.</div>
           )}
           <button onClick={gotoModule} className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-[var(--border)] px-3 py-2 text-[0.8rem] font-medium hover:bg-[var(--surface-2)]">
-            <Icon name={dm.icon} size={14} />{dm.label} 모듈에서 열기 <Icon name="arrow-right" size={13} />
+            <Icon name={dm.icon} size={14} />{dm.label} 모듈 전체 열기 <Icon name="arrow-right" size={13} />
           </button>
         </div>
       ) : null}

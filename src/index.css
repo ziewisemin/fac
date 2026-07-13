@@ -173,6 +173,12 @@ h3 {
   outline: none;
 }
 
+/* 헤더 검색: 포커스 시 전역 초록 아웃라인을 끈다(포커스 표시는 form의 focus-within 테두리가 담당). */
+.hdr-search:focus,
+.hdr-search:focus-visible {
+  outline: none;
+}
+
 /* 로그인 입력의 브라우저 자동완성 배경(연두색 등)을 필드 배경색으로 덮어 중화한다. */
 .auth-input:-webkit-autofill,
 .auth-input:-webkit-autofill:hover,

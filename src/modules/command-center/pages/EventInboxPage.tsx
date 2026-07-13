@@ -21,6 +21,7 @@ import { InboxKpi } from '../event-inbox/components/InboxKpi';
 import { InboxToolbar } from '../event-inbox/components/InboxToolbar';
 import { InboxTable } from '../event-inbox/components/InboxTable';
 import { EventDrawer } from '../event-inbox/components/EventDrawer';
+import { RelatedPeek } from '../event-inbox/components/RelatedPeek';
 import { ActionModals } from '../event-inbox/components/ActionModals';
 import { ScenarioPanel } from '../event-inbox/components/ScenarioPanel';
 
@@ -102,6 +103,7 @@ export default function EventInboxPage() {
       )}
 
       {drawerId ? <EventDrawer /> : null}
+      <RelatedPeek />
       <ActionModals />
       <ScenarioPanel />
 

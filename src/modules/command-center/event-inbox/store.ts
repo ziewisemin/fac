@@ -15,7 +15,7 @@
 import { create } from 'zustand';
 import {
   buildInboxData, finalize, makeLiveEvent,
-  type InboxData, type InboxEvent, type Domain, type Risk, type InboxStatus, type Scenario, type Timeline,
+  type InboxData, type InboxEvent, type Domain, type Risk, type InboxStatus, type Scenario, type Timeline, type RelatedKey,
 } from './mock';
 
 /** KPI 카드 클릭 → 목록 필터 프리셋 */
@@ -50,6 +50,8 @@ interface InboxState {
   selected: string[];
   /** 상세 드로어 대상 id */
   drawerId: string | null;
+  /** 관련 대상 미리보기 (드로어 위에 겹쳐 뜨는 focused peek) */
+  peek: { key: RelatedKey; eventId: string } | null;
   /** 조치 모달 (종류 + 대상 id 목록) */
   modal: { kind: ModalKind; ids: string[] } | null;
   /** 라이브 유입 카운터 (결정적 id·순번 생성용) */
@@ -64,6 +66,8 @@ interface InboxState {
   setKpiCard: (k: KpiCard) => void;
   openEvent: (id: string) => void;
   closeEvent: () => void;
+  openPeek: (key: RelatedKey, eventId: string) => void;
+  closePeek: () => void;
   toggleSelect: (id: string) => void;
   setSelected: (ids: string[]) => void;
   clearSelect: () => void;
@@ -95,7 +99,7 @@ function loadThen(set: (p: Partial<InboxState>) => void, scenario: Scenario, ext
   window.setTimeout(() => {
     set({
       loading: false, scenario, data,
-      filters: DEFAULT_FILTERS, kpiCard: null, selected: [], drawerId: null, modal: null,
+      filters: DEFAULT_FILTERS, kpiCard: null, selected: [], drawerId: null, peek: null, modal: null,
       ...extra,
     });
   }, 380);
@@ -115,6 +119,7 @@ export const useInboxStore = create<InboxState>((set, get) => ({
   kpiCard: null,
   selected: [],
   drawerId: null,
+  peek: null,
   modal: null,
   liveSeq: 0,
   toast: null,
@@ -135,7 +140,9 @@ export const useInboxStore = create<InboxState>((set, get) => ({
     set({ kpiCard: k, filters: f });
   },
   openEvent: (id) => set({ drawerId: id }),
-  closeEvent: () => set({ drawerId: null }),
+  closeEvent: () => set({ drawerId: null, peek: null }),
+  openPeek: (key, eventId) => set({ peek: { key, eventId } }),
+  closePeek: () => set({ peek: null }),
   toggleSelect: (id) =>
     set({ selected: get().selected.includes(id) ? get().selected.filter((x) => x !== id) : [...get().selected, id] }),
   setSelected: (ids) => set({ selected: ids }),

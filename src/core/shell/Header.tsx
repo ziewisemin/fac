@@ -9,12 +9,15 @@
  * 주요 export: Header
  * ============================================================================
  */
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { CurrentUser } from '@/core/auth/useAuth';
 import { useThemeStore } from '@/core/theme/themeStore';
 import { useUiStore } from '@/core/shell/uiStore';
 import { useSessionStore } from '@/core/auth/sessionStore';
 import { useAssistantStore } from '@/modules/ai-models/assistant/store';
+import { useInboxStore } from '@/modules/command-center/event-inbox/store';
+import { useNavStore } from '@/core/router/navStore';
 import type { Plane } from '@/core/registry/types';
 import i18n from '@/core/i18n';
 import { Icon } from '@/shared/ui/Icon';
@@ -34,12 +37,27 @@ export function Header({ user }: { user: CurrentUser }) {
   const { plane, setPlane, plant, line, shift, setContext } = useUiStore();
   const openChat = useAssistantStore((s) => s.openChat);
   const logout = useSessionStore((s) => s.logout);
+  const resetInboxFilters = useInboxStore((s) => s.resetFilters);
+  const setInboxFilters = useInboxStore((s) => s.setFilters);
+  const navigate = useNavStore((s) => s.navigate);
+  const [query, setQuery] = useState('');
 
   /** 언어 토글 + i18n 즉시 반영 */
   const toggleLocale = () => {
     const next = locale === 'ko' ? 'en' : 'ko';
     setLocale(next);
     void i18n.changeLanguage(next);
+  };
+
+  /** 검색 실행 — 이벤트 인박스로 이동해 검색어로 필터한다. */
+  const onSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    const term = query.trim();
+    if (!term) return;
+    resetInboxFilters();
+    setInboxFilters({ query: term });
+    navigate('event-inbox');
+    setQuery('');
   };
 
   return (
@@ -88,17 +106,28 @@ export function Header({ user }: { user: CurrentUser }) {
 
       {/* ── 우측 ── */}
       <div className="ml-auto flex items-center gap-2">
-        {/* 검색 */}
-        <div className="hidden h-9 items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 text-[var(--fg-muted)] xl:flex">
-          <Icon name="search" size={15} strokeWidth={1.75} />
+        {/* 검색 — 제출 시 이벤트 인박스로 이동해 검색어로 필터 */}
+        <form
+          onSubmit={onSearch}
+          className="hidden h-9 items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 text-[var(--fg-muted)] transition-colors focus-within:border-[var(--border-strong)] xl:flex"
+        >
+          <button
+            type="submit"
+            aria-label={t('header.search', '검색')}
+            className="hdr-search grid place-items-center rounded text-[var(--fg-muted)] transition-colors hover:text-[var(--fg)]"
+          >
+            <Icon name="search" size={15} strokeWidth={1.75} />
+          </button>
           <input
-            className="w-44 bg-transparent text-[0.82rem] text-[var(--fg)] placeholder:text-[var(--fg-subtle)] focus:outline-none"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            className="hdr-search w-44 bg-transparent text-[0.82rem] text-[var(--fg)] placeholder:text-[var(--fg-subtle)]"
             placeholder={t('header.searchPlaceholder')}
           />
           <kbd className="rounded border border-[var(--border)] bg-[var(--surface-2)] px-1 text-[0.62rem] font-medium text-[var(--fg-subtle)]">
             ⌘K
           </kbd>
-        </div>
+        </form>
 
         {/* AI 비서 열기 — 어느 화면에서나 전역 드로어를 연다 */}
         <AiAssistantButton onClick={openChat} label={t('header.aiAssistant', 'AI 비서')} />
