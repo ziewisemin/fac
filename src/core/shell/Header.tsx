@@ -13,6 +13,7 @@ import { useTranslation } from 'react-i18next';
 import type { CurrentUser } from '@/core/auth/useAuth';
 import { useThemeStore } from '@/core/theme/themeStore';
 import { useUiStore } from '@/core/shell/uiStore';
+import { useSessionStore } from '@/core/auth/sessionStore';
 import { useAssistantStore } from '@/modules/ai-models/assistant/store';
 import type { Plane } from '@/core/registry/types';
 import i18n from '@/core/i18n';
@@ -32,6 +33,7 @@ export function Header({ user }: { user: CurrentUser }) {
   const { theme, locale, toggleTheme, setLocale } = useThemeStore();
   const { plane, setPlane, plant, line, shift, setContext } = useUiStore();
   const openChat = useAssistantStore((s) => s.openChat);
+  const logout = useSessionStore((s) => s.logout);
 
   /** 언어 토글 + i18n 즉시 반영 */
   const toggleLocale = () => {
@@ -132,6 +134,11 @@ export function Header({ user }: { user: CurrentUser }) {
           </span>
           <Icon name="chevron-down" size={15} className="hidden text-[var(--fg-subtle)] md:block" />
         </button>
+
+        {/* 로그아웃 */}
+        <IconButton label="로그아웃" onClick={logout}>
+          <Icon name="log-out" size={17} strokeWidth={1.75} />
+        </IconButton>
       </div>
     </header>
   );

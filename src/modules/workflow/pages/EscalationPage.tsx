@@ -1,43 +1,70 @@
 /**
  * ============================================================================
  * 파일: src/modules/workflow/pages/EscalationPage.tsx
- * 목적: 에스컬레이션 정책
- * 설명: 미확인 이벤트를 시간·위험도·교대 조건에 따라 자동 상신하는 정책 목록.
- *       ※ 샘플 데이터.
+ * 목적: 단계별 보고 정책 (조치 및 자동화 · 에스컬레이션)
+ * 설명: 이벤트·작업이 정해진 시간 안에 처리되지 않을 때 보고 대상을 단계적으로
+ *       확대한다. 연결 상태 → 핵심 현황 6종 → 정책 목록 → 진행 중 보고 현황·알림 채널
+ *       상태(2단) → 보고 실행 이력. 정책 편집 드로어에서 단계·시간대·채널·종료 조건·
+ *       테스트를 다룬다. Mock 시나리오로 단계 상향/야간/미응답/실패/빈 상태를 검증한다.
  * 주요 export: EscalationPage (default)
  * ============================================================================
  */
-import { Card, CardHeader, CardBody } from '@/shared/ui/Card';
-import { DataTable, type Column } from '@/shared/ui/DataTable';
-import { StatusPill } from '@/shared/ui/StatusPill';
-
-interface Policy {
-  target: string;
-  threshold: string;
-  first: string;
-  second: string;
-  night: string;
-}
-const POLICIES: Policy[] = [
-  { target: 'High 이벤트', threshold: '미확인 5분', first: '공정장', second: '공장장', night: '야간 당직' },
-  { target: 'PPE 위반', threshold: '미확인 10분', first: '안전관리자', second: '안전팀장', night: '당직' },
-  { target: 'RUL ≤ 7일', threshold: '즉시', first: '보전팀장', second: '설비담당 임원', night: '—' },
-];
-const columns: Column<Policy>[] = [
-  { header: '대상', cell: (r) => <span className="font-medium">{r.target}</span> },
-  { header: '미확인 기준', cell: (r) => <StatusPill tone="amber">{r.threshold}</StatusPill> },
-  { header: '1차 수신', cell: (r) => r.first },
-  { header: '2차 상신', cell: (r) => r.second },
-  { header: '야간', right: true, cell: (r) => <span className="text-[var(--fg-muted)]">{r.night}</span> },
-];
+import { Icon } from '@/shared/ui/Icon';
+import { Skeleton } from '@/shared/ui/Skeleton';
+import { ErrorState } from '../shared/bits';
+import { useEscStore } from '../escalation/store';
+import { Toolbar } from '../escalation/components/Toolbar';
+import { KpiCards, KpiModal } from '../escalation/components/KpiCards';
+import { PolicyList } from '../escalation/components/PolicyList';
+import { LiveBoard, ChannelStatusCard, HistoryCard } from '../escalation/components/LiveBoard';
+import { PolicyEditor } from '../escalation/components/PolicyEditor';
+import { ScenarioPanel } from '../escalation/components/ScenarioPanel';
 
 export default function EscalationPage() {
+  const loading = useEscStore((s) => s.loading);
+  const data = useEscStore((s) => s.data);
+  const openEditor = useEscStore((s) => s.openEditor);
+  const refresh = useEscStore((s) => s.refresh);
+  const toast = useEscStore((s) => s.toast);
+
   return (
-    <Card>
-      <CardHeader title="에스컬레이션 정책" />
-      <CardBody className="p-1">
-        <DataTable columns={columns} rows={POLICIES} />
-      </CardBody>
-    </Card>
+    <div className="grid gap-5">
+      <div className="-mt-3 flex flex-wrap items-center justify-between gap-3">
+        <p className="max-w-[60ch] text-[0.85rem] text-[var(--fg-muted)] break-keep">
+          이벤트와 작업이 정해진 시간 안에 처리되지 않을 경우 보고 대상을 단계적으로 확대합니다. (단계별 보고 = 미확인·미조치 상태가 지속될 때 상위 담당자에게 순차적으로 알리는 절차)
+        </p>
+        <button onClick={() => openEditor('new')} className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-[0.82rem] font-semibold text-[var(--accent-fg)]" style={{ background: 'var(--accent)' }}>
+          <Icon name="plus" size={15} />정책 추가
+        </button>
+      </div>
+
+      {!data.ok ? <ErrorState onRetry={refresh} /> : (
+        <>
+          <Toolbar />
+          {loading ? (
+            <div className="grid gap-5">
+              <div className="grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-6">{Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-[108px]" />)}</div>
+              <Skeleton className="h-[300px]" />
+            </div>
+          ) : (
+            <>
+              <KpiCards />
+              <PolicyList />
+              {/* 진행 중 보고 현황 · 알림 채널 상태 (2단) */}
+              <div className="grid gap-5 xl:grid-cols-2">
+                <LiveBoard />
+                <ChannelStatusCard />
+              </div>
+              <HistoryCard />
+            </>
+          )}
+        </>
+      )}
+
+      <PolicyEditor />
+      <KpiModal />
+      <ScenarioPanel />
+      {toast ? <div className="fixed bottom-6 left-1/2 z-[60] -translate-x-1/2 rounded-lg bg-[var(--fg)] px-4 py-2.5 text-[0.84rem] font-medium text-[var(--bg)] shadow-[var(--shadow-md)]">{toast}</div> : null}
+    </div>
   );
 }

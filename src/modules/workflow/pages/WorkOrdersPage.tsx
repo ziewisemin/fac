@@ -1,63 +1,109 @@
 /**
  * ============================================================================
  * 파일: src/modules/workflow/pages/WorkOrdersPage.tsx
- * 목적: 작업지시 관리 (전 도메인 통합)
- * 설명: 보전·안전·품질 작업지시를 한 곳에서 관리한다. ※ 샘플 데이터.
+ * 목적: 작업 지시 관리 (조치 및 자동화)
+ * 설명: AI 이벤트·현장 요청에서 생성된 작업 지시를 배정하고 처리 결과를 관리한다.
+ *       연결 상태·동기화 신선도 → 핵심 현황 6종 → 필터 → 목록/칸반/캘린더 보기 →
+ *       상세 드로어(업무 수행)로 이어지는 흐름. 담당자 배정·시작·중단·완료 요청·완료
+ *       승인·재작업·취소까지 실제 업무 수행을 지원한다. Mock 시나리오로 정상/긴급/
+ *       지연/미지정/장애/빈 상태를 검증한다.
  * 주요 export: WorkOrdersPage (default)
  * ============================================================================
  */
-import { Card, CardHeader, CardBody } from '@/shared/ui/Card';
-import { DataTable, type Column } from '@/shared/ui/DataTable';
-import { Stat } from '@/shared/ui/Stat';
-import { StatusPill } from '@/shared/ui/StatusPill';
+import { useMemo } from 'react';
+import { Icon } from '@/shared/ui/Icon';
+import { Skeleton } from '@/shared/ui/Skeleton';
+import { cn } from '@/shared/utils/cn';
+import { ErrorState } from '../shared/bits';
+import { useWoStore, type WoView } from '../work-orders/store';
+import { Toolbar } from '../work-orders/components/Toolbar';
+import { KpiCards, KpiModal } from '../work-orders/components/KpiCards';
+import { Filters, filterOrders } from '../work-orders/components/Filters';
+import { ListView, KanbanView, CalendarView } from '../work-orders/components/OrderViews';
+import { OrderDrawer } from '../work-orders/components/OrderDrawer';
+import { CreateOrderModal } from '../work-orders/components/CreateOrderModal';
+import { AssignModal } from '../work-orders/components/AssignModal';
+import { ScenarioPanel } from '../work-orders/components/ScenarioPanel';
 
-interface Order {
-  id: string;
-  title: string;
-  team: string;
-  priority: '긴급' | '보통' | '낮음';
-  status: '진행중' | '대기' | '완료';
-  due: string;
-}
-const ORDERS: Order[] = [
-  { id: 'WO-3392', title: 'V-217 밸브 계획 정비', team: '보전팀', priority: '긴급', status: '진행중', due: '오늘 18:00' },
-  { id: 'WO-3390', title: '집진기 A 필터 교체', team: '보전팀', priority: '보통', status: '대기', due: 'D-2' },
-  { id: 'WO-3388', title: '위험구역 방책 보수', team: '안전관리', priority: '보통', status: '진행중', due: '내일' },
-  { id: 'WO-3385', title: '라벨 프린터 점검', team: '품질팀', priority: '낮음', status: '완료', due: '완료' },
-];
-const PRIORITY_TONE = { 긴급: 'red', 보통: 'amber', 낮음: 'neutral' } as const;
-const STATUS_TONE = { 진행중: 'blue', 대기: 'amber', 완료: 'green' } as const;
-const columns: Column<Order>[] = [
-  {
-    header: '작업지시',
-    cell: (r) => (
-      <div>
-        <div className="font-medium">{r.title}</div>
-        <div className="tnum text-[0.74rem] text-[var(--fg-subtle)]">{r.id}</div>
-      </div>
-    ),
-  },
-  { header: '담당', cell: (r) => <span className="text-[var(--fg-muted)]">{r.team}</span> },
-  { header: '우선순위', cell: (r) => <StatusPill tone={PRIORITY_TONE[r.priority]}>{r.priority}</StatusPill> },
-  { header: '상태', cell: (r) => <StatusPill tone={STATUS_TONE[r.status]}>{r.status}</StatusPill> },
-  { header: '기한', right: true, cell: (r) => <span className="tnum text-[var(--fg-muted)]">{r.due}</span> },
+const VIEWS: { id: WoView; label: string; icon: string }[] = [
+  { id: 'list', label: '목록', icon: 'list' },
+  { id: 'kanban', label: '칸반', icon: 'columns-3' },
+  { id: 'calendar', label: '캘린더', icon: 'calendar' },
 ];
 
 export default function WorkOrdersPage() {
+  const loading = useWoStore((s) => s.loading);
+  const data = useWoStore((s) => s.data);
+  const view = useWoStore((s) => s.view);
+  const setView = useWoStore((s) => s.setView);
+  const filters = useWoStore((s) => s.filters);
+  const openCreate = useWoStore((s) => s.openCreate);
+  const refresh = useWoStore((s) => s.refresh);
+  const toast = useWoStore((s) => s.toast);
+
+  const rows = useMemo(() => filterOrders(data.orders, filters), [data.orders, filters]);
+
   return (
     <div className="grid gap-5">
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat label="진행 중" value={2} unit="건" tone="blue" icon="clipboard-list" caption="SLA 준수 중" />
-        <Stat label="대기" value={1} unit="건" tone="amber" icon="gauge" caption="담당 배정 완료" />
-        <Stat label="긴급" value={1} unit="건" tone="red" icon="alert-triangle" caption="오늘 마감" />
-        <Stat label="주간 완료율" value="96" unit="%" tone="green" icon="check-circle" caption="평균 1.2일" />
+      {/* 설명 + 액션 + 연결 상태 */}
+      <div className="-mt-3 flex flex-wrap items-center justify-between gap-3">
+        <p className="max-w-[56ch] text-[0.85rem] text-[var(--fg-muted)] break-keep">
+          AI 이벤트와 현장 요청에서 생성된 작업 지시를 배정하고 처리 결과를 관리합니다.
+        </p>
+        <div className="flex flex-wrap items-center gap-3">
+          <button onClick={openCreate} className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-[0.82rem] font-semibold text-[var(--accent-fg)]" style={{ background: 'var(--accent)' }}>
+            <Icon name="plus" size={15} />작업 지시 생성
+          </button>
+        </div>
       </div>
-      <Card>
-        <CardHeader title="작업지시 목록" />
-        <CardBody className="p-1">
-          <DataTable columns={columns} rows={ORDERS} />
-        </CardBody>
-      </Card>
+
+      {!data.ok ? (
+        <ErrorState onRetry={refresh} />
+      ) : (
+        <>
+          <Toolbar />
+
+          {loading ? (
+            <div className="grid gap-5">
+              <div className="grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-6">{Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-[108px]" />)}</div>
+              <Skeleton className="h-[52px]" /><Skeleton className="h-[360px]" />
+            </div>
+          ) : (
+            <>
+              <KpiCards />
+              <Filters />
+
+              {/* 보기 전환 + 건수 */}
+              <div className="flex items-center justify-between">
+                <span className="text-[0.8rem] text-[var(--fg-muted)]">총 <span className="tnum font-semibold text-[var(--fg)]">{rows.length}</span>건</span>
+                <div className="flex rounded-lg bg-[var(--surface-2)] p-0.5">
+                  {VIEWS.map((v) => (
+                    <button key={v.id} onClick={() => setView(v.id)}
+                      className={cn('inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-[0.8rem] font-medium transition-colors',
+                        view === v.id ? 'bg-[var(--surface)] text-[var(--fg)] shadow-[var(--shadow-sm)]' : 'text-[var(--fg-muted)] hover:text-[var(--fg)]')}>
+                      <Icon name={v.icon} size={14} />{v.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {view === 'list' ? <div className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)]"><ListView rows={rows} /></div> : null}
+              {view === 'kanban' ? <KanbanView rows={rows} /> : null}
+              {view === 'calendar' ? <CalendarView rows={rows} /> : null}
+            </>
+          )}
+        </>
+      )}
+
+      <OrderDrawer />
+      <CreateOrderModal />
+      <AssignModal />
+      <KpiModal />
+      <ScenarioPanel />
+
+      {toast ? (
+        <div className="fixed bottom-6 left-1/2 z-[60] -translate-x-1/2 rounded-lg bg-[var(--fg)] px-4 py-2.5 text-[0.84rem] font-medium text-[var(--bg)] shadow-[var(--shadow-md)]">{toast}</div>
+      ) : null}
     </div>
   );
 }

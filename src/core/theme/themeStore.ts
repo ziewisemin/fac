@@ -17,11 +17,11 @@ export type Locale = 'ko' | 'en';
 const THEME_KEY = 'fac.theme';
 const LOCALE_KEY = 'fac.locale';
 
-/** 시스템 다크모드 선호를 읽어 초기 테마를 정한다. */
+/** 초기 테마: 저장된 값이 있으면 사용, 없으면 기본 다크모드. */
 function initialTheme(): ThemeMode {
   const saved = localStorage.getItem(THEME_KEY) as ThemeMode | null;
   if (saved === 'light' || saved === 'dark') return saved;
-  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  return 'dark';
 }
 
 /** 저장된 언어를 읽는다. 없으면 한국어. */

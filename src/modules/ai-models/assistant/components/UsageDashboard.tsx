@@ -18,9 +18,9 @@ const tip = { background: 'var(--surface)', border: '1px solid var(--border)', b
 
 function Metric({ label, value, unit, tone }: { label: string; value: string; unit?: string; tone?: string }) {
   return (
-    <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3">
+    <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 text-center">
       <div className="text-[0.72rem] text-[var(--fg-subtle)] break-keep">{label}</div>
-      <div className="mt-1 flex items-baseline gap-1">
+      <div className="mt-1 flex items-baseline justify-center gap-1">
         <span className="tnum text-[1.3rem] font-bold leading-none" style={tone ? { color: `var(--${tone})` } : undefined}>{value}</span>
         {unit ? <span className="text-[0.72rem] font-medium text-[var(--fg-muted)]">{unit}</span> : null}
       </div>

@@ -91,15 +91,15 @@ export const MODULE_REGISTRY: ModuleDefinition[] = [
 
   // ── H. 조치·자동화 ──
   {
-    manifest: m('work-orders', 'workflow', '작업지시 관리', 'clipboard-list', ['operate', 'analyze'], 10),
+    manifest: m('work-orders', 'workflow', '작업 지시 관리', 'clipboard-list', ['operate', 'analyze'], 10),
     load: () => import('@/modules/workflow/pages/WorkOrdersPage'),
   },
   {
-    manifest: m('workflow-builder', 'workflow', '워크플로우 빌더', 'workflow', ['configure'], 20),
+    manifest: m('workflow-builder', 'workflow', '업무 진행 설정', 'workflow', ['operate', 'configure'], 20),
     load: () => import('@/modules/workflow/pages/WorkflowBuilderPage'),
   },
   {
-    manifest: m('escalation', 'workflow', '에스컬레이션 정책', 'siren', ['configure'], 30),
+    manifest: m('escalation', 'workflow', '단계별 보고 정책', 'siren', ['operate', 'configure'], 30),
     load: () => import('@/modules/workflow/pages/EscalationPage'),
   },
 
@@ -119,7 +119,7 @@ export const MODULE_REGISTRY: ModuleDefinition[] = [
     load: () => import('@/modules/system-admin/pages/DevicesPage'),
   },
   {
-    manifest: m('integrations', 'admin', '연동', 'network', ['configure'], 20, ['admin']),
+    manifest: m('integrations', 'admin', '연동', 'network', ['configure'], 20, ['platform']),
     load: () => import('@/modules/system-admin/pages/IntegrationsPage'),
   },
   {
@@ -135,11 +135,11 @@ export const MODULE_REGISTRY: ModuleDefinition[] = [
     load: () => import('@/modules/system-admin/pages/AuditPage'),
   },
   {
-    manifest: m('modules', 'admin', '모듈 on/off', 'toggle-left', ['configure'], 60, ['admin']),
+    manifest: m('modules', 'admin', '모듈 on/off', 'toggle-left', ['configure'], 60, ['platform']),
     load: () => import('@/modules/system-admin/pages/ModulesPage'),
   },
   {
-    manifest: m('branding', 'admin', '브랜딩', 'palette', ['configure'], 70, ['admin']),
+    manifest: m('branding', 'admin', '브랜딩', 'palette', ['configure'], 70, ['platform']),
     load: () => import('@/modules/system-admin/pages/BrandingPage'),
   },
 ];
