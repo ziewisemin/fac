@@ -7,6 +7,7 @@
  * 주요 export: Sidebar
  * ============================================================================
  */
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ModuleDefinition } from '@/core/registry/types';
 import type { Branding } from '@/core/config/types';
@@ -21,9 +22,23 @@ interface SidebarProps {
   currentId?: string;
 }
 
+const COLLAPSE_KEY = 'fac.sidebar.collapsed';
+function loadCollapsed(): Set<string> {
+  try { const s = localStorage.getItem(COLLAPSE_KEY); if (s) return new Set(JSON.parse(s) as string[]); } catch { /* ignore */ }
+  return new Set();
+}
+
 export function Sidebar({ modules, branding, currentId }: SidebarProps) {
   const { t } = useTranslation();
   const navigate = useNavStore((s) => s.navigate);
+  const [collapsed, setCollapsed] = useState<Set<string>>(loadCollapsed);
+
+  const toggleGroup = (id: string) => setCollapsed((prev) => {
+    const next = new Set(prev);
+    next.has(id) ? next.delete(id) : next.add(id);
+    try { localStorage.setItem(COLLAPSE_KEY, JSON.stringify([...next])); } catch { /* ignore */ }
+    return next;
+  });
 
   return (
     <aside className="flex h-full w-[240px] flex-col border-r border-[var(--border)] bg-[var(--sidebar)]">
@@ -45,12 +60,18 @@ export function Sidebar({ modules, branding, currentId }: SidebarProps) {
         {GROUPS.map((group) => {
           const items = modules.filter((mod) => mod.manifest.group === group.id);
           if (items.length === 0) return null;
+          const isCollapsed = collapsed.has(group.id);
           return (
             <div key={group.id} className="flex flex-col gap-0.5">
-              <div className="mb-1 px-2.5 text-[0.68rem] font-semibold uppercase tracking-[0.07em] text-[var(--fg-subtle)]">
-                {t(group.labelKey, group.fallbackLabel)}
-              </div>
-              {items.map((mod) => {
+              <button
+                type="button"
+                onClick={() => toggleGroup(group.id)}
+                className="mb-1 flex items-center justify-between rounded-md px-2.5 py-1 text-[0.68rem] font-semibold uppercase tracking-[0.07em] text-[var(--fg-subtle)] transition-colors hover:text-[var(--fg-muted)]"
+              >
+                <span className="truncate">{t(group.labelKey, group.fallbackLabel)}</span>
+                <Icon name="chevron-down" size={13} className={cn('shrink-0 transition-transform', isCollapsed && '-rotate-90')} />
+              </button>
+              {!isCollapsed && items.map((mod) => {
                 const active = mod.manifest.id === currentId;
                 return (
                   <button
