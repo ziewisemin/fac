@@ -157,6 +157,8 @@ import {
   CheckCheck,
   Radar,
   Link as LinkIcon,
+  // 보고서·ESG 모듈 추가 아이콘
+  Briefcase,
   type LucideProps,
 } from 'lucide-react';
 import type { ComponentType } from 'react';
@@ -207,6 +209,7 @@ const ICON_MAP: Record<string, ComponentType<LucideProps>> = {
   'check-check': CheckCheck,
   radar: Radar,
   link: LinkIcon,
+  briefcase: Briefcase,
   activity: Activity,
   'alert-circle': AlertCircle,
   'alert-triangle': AlertTriangle,
