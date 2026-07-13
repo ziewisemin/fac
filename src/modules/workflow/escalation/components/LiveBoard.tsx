@@ -8,7 +8,7 @@
  * 주요 export: LiveBoard, ChannelStatusCard, HistoryCard
  * ============================================================================
  */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Card, CardHeader, CardBody } from '@/shared/ui/Card';
 import { DataTable, type Column } from '@/shared/ui/DataTable';
 import { Icon } from '@/shared/ui/Icon';
@@ -69,29 +69,62 @@ function LiveRow({ l, onPeek }: { l: LiveEsc; onPeek: (t: PeekTarget) => void })
       </div>
 
       {!ended && l.state !== '종료' ? (
-        <div className="mt-2.5 flex flex-wrap gap-1.5">
-          <button onClick={() => confirm(l.id)} className="inline-flex items-center gap-1 rounded-lg bg-[var(--green-soft)] px-2.5 py-1.5 text-[0.76rem] font-semibold text-[var(--green)]"><Icon name="check" size={13} />확인 처리</button>
+        <div className="mt-2.5 flex flex-wrap justify-end gap-1.5">
           {l.currentStage < 3 ? <button onClick={() => advance(l.id)} className="inline-flex items-center gap-1 rounded-lg border border-[var(--border)] px-2.5 py-1.5 text-[0.76rem] font-medium hover:bg-[var(--surface-2)]"><Icon name="chevron-up" size={13} />다음 단계</button> : null}
           <button onClick={() => end(l.id)} className="inline-flex items-center gap-1 rounded-lg border border-[var(--border)] px-2.5 py-1.5 text-[0.76rem] font-medium hover:bg-[var(--surface-2)]"><Icon name="square" size={13} />종료</button>
+          <button onClick={() => confirm(l.id)} className="inline-flex items-center gap-1 rounded-lg bg-[var(--green-soft)] px-2.5 py-1.5 text-[0.76rem] font-semibold text-[var(--green)]"><Icon name="check" size={13} />확인 처리</button>
         </div>
       ) : null}
     </div>
   );
 }
 
+const PAGE_SIZE = 6; // 진행 중 보고 현황: 페이지당 6건 (3열 × 2행)
+
 export function LiveBoard() {
   const live = useEscStore((s) => s.data.live);
   const active = live.filter((l) => l.state !== '종료');
   const [peek, setPeek] = useState<PeekTarget | null>(null);
+  const [page, setPage] = useState(1);
+
+  useEffect(() => setPage(1), [live.length]);
+  const totalPages = Math.max(1, Math.ceil(live.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const start = (safePage - 1) * PAGE_SIZE;
+  const view = live.slice(start, start + PAGE_SIZE);
+
   return (
     <Card className="flex flex-col">
       <CardHeader title={<HeadTitle icon="bell-ring">진행 중 보고 현황</HeadTitle>}
         actions={<span className="tnum rounded-md bg-[var(--surface-2)] px-1.5 py-0.5 text-[0.74rem] font-semibold text-[var(--fg-muted)]">{active.length}건</span>} />
-      <CardBody className="grid max-h-[520px] gap-2 overflow-y-auto">
-        {live.length ? live.map((l) => <LiveRow key={l.id} l={l} onPeek={setPeek} />) : <EmptyState icon="bell-off" title="진행 중인 보고가 없습니다." />}
+      <CardBody className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+        {live.length ? view.map((l) => <LiveRow key={l.id} l={l} onPeek={setPeek} />) : <div className="sm:col-span-2 xl:col-span-3"><EmptyState icon="bell-off" title="진행 중인 보고가 없습니다." /></div>}
       </CardBody>
+      {live.length > PAGE_SIZE ? (
+        <div className="flex items-center justify-between gap-2 border-t border-[var(--border)] px-3 py-2.5">
+          <span className="tnum text-[0.74rem] text-[var(--fg-subtle)]">총 {live.length}건 중 <span className="font-medium text-[var(--fg-muted)]">{start + 1}–{Math.min(start + PAGE_SIZE, live.length)}</span></span>
+          <div className="flex items-center gap-1">
+            <PageBtn disabled={safePage === 1} onClick={() => setPage(safePage - 1)}><Icon name="chevron-right" size={15} className="rotate-180" /></PageBtn>
+            {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
+              <PageBtn key={p} active={p === safePage} onClick={() => setPage(p)}>{p}</PageBtn>
+            ))}
+            <PageBtn disabled={safePage === totalPages} onClick={() => setPage(safePage + 1)}><Icon name="chevron-right" size={15} /></PageBtn>
+          </div>
+        </div>
+      ) : null}
       <PeekModal target={peek} onClose={() => setPeek(null)} />
     </Card>
+  );
+}
+
+function PageBtn({ active, disabled, onClick, children }: { active?: boolean; disabled?: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button type="button" onClick={onClick} disabled={disabled}
+      className={cn('inline-flex h-8 min-w-[2rem] items-center justify-center rounded-md px-2 text-[0.78rem] font-medium tabular-nums transition-colors',
+        active ? 'bg-[var(--accent)] text-[var(--accent-fg)]' : 'text-[var(--fg-muted)] hover:bg-[var(--surface-2)] hover:text-[var(--fg)]',
+        disabled && 'cursor-not-allowed opacity-40 hover:bg-transparent')}>
+      {children}
+    </button>
   );
 }
 
@@ -101,10 +134,10 @@ export function ChannelStatusCard() {
   return (
     <Card className="flex flex-col">
       <CardHeader title={<HeadTitle icon="radio-tower">알림 채널 상태</HeadTitle>} />
-      <CardBody className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+      <CardBody className="grid gap-1.5">
         {channelStatus.map((c: ChannelStatus) => (
-          <div key={c.name} className="flex items-center justify-between gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-2">
-            <span className="text-[0.78rem] font-medium">{c.name}</span>
+          <div key={c.name} className="flex items-center justify-between gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2">
+            <span className="text-[0.8rem] font-medium">{c.name}</span>
             <button onClick={() => c.state === '테스트 필요' ? notify(`${c.name} 채널을 테스트했습니다.`) : undefined}>
               <WfBadge tone={CHANNEL_TONE[c.state]} icon={c.state === '정상' ? 'check' : c.state === '실패' ? 'x' : c.state === '설정 없음' ? 'minus' : 'timer'}>{c.state}</WfBadge>
             </button>

@@ -134,7 +134,6 @@ export function FlowSection() {
                               style={{ width: `${w}%`, background: `color-mix(in oklab, ${c} 14%, var(--surface))` }}
                               className="group relative flex flex-col justify-center overflow-hidden border-r border-[var(--border)] px-2.5 text-left transition-colors last:border-r-0 enabled:hover:brightness-[0.97] disabled:cursor-default"
                             >
-                              <span className="absolute inset-y-0 left-0 w-[3px]" style={{ background: c }} />
                               <span className="truncate text-[0.74rem] font-semibold leading-tight" style={{ color: c }}>{o.label}</span>
                               <span className="tnum truncate text-[0.68rem] leading-tight text-[var(--fg-muted)]">{o.weight.toLocaleString()}t · {o.ratio}%</span>
                             </button>
@@ -142,17 +141,15 @@ export function FlowSection() {
                         })}
                       </div>
 
-                      {/* 범례 (전일 대비) */}
-                      <div className="grid grid-cols-2 gap-x-5 gap-y-2 sm:grid-cols-4">
+                      {/* 범례 (전일 대비) — 가운데 정렬, 항목별 적당한 간격 */}
+                      <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
                         {outputs.map((o) => {
                           const up = o.vsYesterday >= 0;
                           const c = toneColor(o.tone);
                           return (
-                            <div key={o.key} className="flex items-center justify-between gap-2 text-[0.76rem]">
-                              <span className="flex min-w-0 items-center gap-1.5">
-                                <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: c }} />
-                                <span className="truncate text-[var(--fg-muted)]">{o.label}</span>
-                              </span>
+                            <div key={o.key} className="flex items-center gap-1.5 text-[0.76rem]">
+                              <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: c }} />
+                              <span className="text-[var(--fg-muted)]">{o.label}</span>
                               <span className="inline-flex shrink-0 items-center gap-0.5 tnum text-[0.72rem] font-semibold" style={{ color: up ? 'var(--green)' : 'var(--red)' }}>
                                 <Icon name={up ? 'trending-up' : 'trending-down'} size={11} strokeWidth={2.5} />
                                 {up ? '+' : ''}{o.vsYesterday}%p

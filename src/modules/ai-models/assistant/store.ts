@@ -63,7 +63,7 @@ interface AssistantState {
   toggleResponse: (id: string) => void;
   toggleApproval: (key: 'reconfirm' | 'autoCancelOnFail' | 'twoStep' | 'emergency') => void;
   setApprovalValid: (minutes: number) => void;
-  setApprover: (actionId: string, patch: { approverRole?: string; level?: ApprovalLevel }) => void;
+  setApprover: (actionId: string, patch: { approverRole?: string; approverRole2?: string; level?: ApprovalLevel }) => void;
   toggleGuardrail: (id: string) => void;
   setSecurityLimit: (key: 'rateLimitPerMin' | 'dailyTokenBudget' | 'dailyCostBudget' | 'sessionTimeoutMin', value: number) => void;
   setModel: (patch: Partial<ModelConfig>) => void;

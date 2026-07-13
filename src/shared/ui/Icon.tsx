@@ -152,6 +152,11 @@ import {
   XCircle,
   EyeOff,
   LogOut,
+  // 이벤트 인박스 모듈 추가 아이콘
+  Inbox,
+  CheckCheck,
+  Radar,
+  Link as LinkIcon,
   type LucideProps,
 } from 'lucide-react';
 import type { ComponentType } from 'react';
@@ -198,6 +203,10 @@ const ICON_MAP: Record<string, ComponentType<LucideProps>> = {
   'x-circle': XCircle,
   'eye-off': EyeOff,
   'log-out': LogOut,
+  inbox: Inbox,
+  'check-check': CheckCheck,
+  radar: Radar,
+  link: LinkIcon,
   activity: Activity,
   'alert-circle': AlertCircle,
   'alert-triangle': AlertTriangle,

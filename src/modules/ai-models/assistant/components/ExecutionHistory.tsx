@@ -19,15 +19,15 @@ export const requestColumns: Column<ExecRequest>[] = [
   { header: '시각', cell: (r) => <span className="tnum text-[var(--fg-muted)]">{r.time}</span> },
   { header: '요청자', cell: (r) => <span className="whitespace-nowrap">{r.user}<span className="ml-1 text-[0.72rem] text-[var(--fg-subtle)]">{r.role}</span></span> },
   {
-    header: '자연어 요청 · AI 해석', className: 'text-left min-w-[240px]', cell: (r) => (
-      <div className="text-left">
+    header: '자연어 요청 · AI 해석', className: 'min-w-[240px]', cell: (r) => (
+      <div>
         <div className="font-medium break-keep">{r.nlRequest}</div>
         <div className="mt-0.5 text-[0.72rem] text-[var(--fg-subtle)] break-keep">→ {r.aiInterpret}</div>
       </div>
     ),
   },
   {
-    header: '사용 도구', className: 'text-left', cell: (r) => (
+    header: '사용 도구', cell: (r) => (
       r.tools.length ? (
         <div className="flex flex-wrap justify-center gap-1">
           {r.tools.map((t) => <span key={t} className="rounded-md bg-[var(--surface-2)] px-1.5 py-0.5 text-[0.72rem] font-medium text-[var(--fg-muted)] break-keep">{t}</span>)}

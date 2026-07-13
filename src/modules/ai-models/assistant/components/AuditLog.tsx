@@ -20,7 +20,7 @@ const columns: Column<AuditLog>[] = [
   { header: '시각', cell: (r) => <span className="tnum text-[var(--fg-muted)]">{r.time}</span> },
   { header: '사용자', cell: (r) => <span className="whitespace-nowrap">{r.user}</span> },
   { header: '유형', cell: (r) => <StatusPill tone={AUDIT_TYPE[r.type].tone as never}>{r.type}</StatusPill> },
-  { header: '내용', className: 'text-left', cell: (r) => <span className="break-keep">{r.detail}</span> },
+  { header: '내용', cell: (r) => <span className="break-keep">{r.detail}</span> },
 ];
 
 export function AuditLogCard() {

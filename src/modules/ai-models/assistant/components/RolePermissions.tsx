@@ -23,14 +23,14 @@ import { HeadTitle } from './bits';
 
 function Cap({ on }: { on: boolean }) {
   return on
-    ? <Icon name="check-circle" size={16} className="text-[var(--green)]" />
-    : <Icon name="minus" size={16} className="text-[var(--fg-subtle)]" />;
+    ? <Icon name="check-circle" size={16} className="mx-auto text-[var(--green)]" />
+    : <Icon name="minus" size={16} className="mx-auto text-[var(--fg-subtle)]" />;
 }
 
 const columns: Column<Role>[] = [
-  { header: '역할', className: 'text-left', cell: (r) => <span className="font-medium break-keep">{r.name}</span> },
+  { header: '역할', cell: (r) => <span className="font-medium break-keep">{r.name}</span> },
   {
-    header: '읽기 도메인', className: 'text-left min-w-[200px]', cell: (r) => (
+    header: '읽기 도메인', className: 'min-w-[200px]', cell: (r) => (
       <div className="flex flex-wrap justify-center gap-1">
         {r.modules.length ? r.modules.map((m) => <span key={m} className="rounded-md bg-[var(--surface-2)] px-1.5 py-0.5 text-[0.72rem] font-medium text-[var(--fg-muted)]">{m}</span>) : <span className="text-[var(--fg-subtle)]">—</span>}
       </div>
@@ -40,7 +40,7 @@ const columns: Column<Role>[] = [
   { header: '액션 실행', cell: (r) => <Cap on={r.executable} /> },
   { header: '승인', cell: (r) => <Cap on={r.approvable} /> },
   { header: '데이터 범위', cell: (r) => <span className="whitespace-nowrap text-[0.78rem] text-[var(--fg-muted)] break-keep">{r.plants}</span> },
-  { header: '', cell: () => <Icon name="chevron-right" size={15} className="text-[var(--fg-subtle)]" /> },
+  { header: '', cell: () => <Icon name="chevron-right" size={15} className="mx-auto text-[var(--fg-subtle)]" /> },
 ];
 
 export function RolePermissions() {

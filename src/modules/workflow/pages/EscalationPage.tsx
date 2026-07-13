@@ -50,12 +50,13 @@ export default function EscalationPage() {
             <>
               <KpiCards />
               <PolicyList />
-              {/* 진행 중 보고 현황 · 알림 채널 상태 (2단) */}
-              <div className="grid gap-5 xl:grid-cols-2">
-                <LiveBoard />
+              {/* 진행 중 보고 현황 (전체 너비, 3열×2행 = 6건/페이지) */}
+              <LiveBoard />
+              {/* 알림 채널 상태(좁게 왼쪽) · 보고 실행 이력(오른쪽) */}
+              <div className="grid gap-5 xl:grid-cols-[300px_minmax(0,1fr)]">
                 <ChannelStatusCard />
+                <HistoryCard />
               </div>
-              <HistoryCard />
             </>
           )}
         </>

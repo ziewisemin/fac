@@ -26,7 +26,8 @@ export function ResponsePolicy() {
           <Icon name="info" size={13} />AI 비서는 추정과 사실, 원인 후보와 확정 원인을 항상 구분해 답합니다.
         </p>
         <div className="grid gap-1.5 sm:grid-cols-2">
-          {responsePolicy.map((c) => (
+          {/* 잠긴 안전 항목(추정·사실 구분, 원인 후보·확정 구분)을 맨 아래 같은 줄에 배치 */}
+          {[...responsePolicy].sort((a, b) => Number(!!a.locked) - Number(!!b.locked)).map((c) => (
             <ToggleRow key={c.id} label={c.label} on={c.on} note={c.note} locked={c.locked} onChange={() => toggleResponse(c.id)} />
           ))}
         </div>

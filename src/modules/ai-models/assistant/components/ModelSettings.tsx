@@ -25,9 +25,9 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
 
 function Seg<T extends string>({ value, options, onPick }: { value: T; options: T[]; onPick: (v: T) => void }) {
   return (
-    <div className="inline-flex overflow-hidden rounded-lg border border-[var(--border)]">
+    <div className="flex w-full divide-x divide-[var(--border)] overflow-hidden rounded-lg border border-[var(--border)]">
       {options.map((o) => (
-        <button key={o} onClick={() => onPick(o)} className={`px-3 py-1.5 text-[0.78rem] font-medium ${value === o ? 'bg-[var(--accent)] text-[var(--accent-fg)]' : 'hover:bg-[var(--surface-2)]'}`}>{o}</button>
+        <button key={o} onClick={() => onPick(o)} className={`flex-1 px-2 py-1.5 text-center text-[0.78rem] font-medium transition-colors ${value === o ? 'bg-[var(--accent)] text-[var(--accent-fg)]' : 'hover:bg-[var(--surface-2)]'}`}>{o}</button>
       ))}
     </div>
   );
@@ -73,6 +73,14 @@ export function ModelSettings() {
           {model.temperature > 60 ? <span className="flex items-center gap-1 text-[0.7rem] text-[var(--amber)]"><Icon name="alert-triangle" size={11} />운영 환경에서는 사실성을 위해 낮은 값을 권장합니다.</span> : null}
         </Field>
 
+        {/* 다양성 (top-p) */}
+        <Field label="다양성 (top-p)" hint="낮을수록 예측 가능">
+          <div className="flex items-center gap-3">
+            <input type="range" min={0} max={100} step={5} value={model.topP} onChange={(e) => setModel({ topP: Number(e.target.value) })} className="flex-1 accent-[var(--accent)]" aria-label="다양성" />
+            <span className="tnum w-16 text-right text-[0.82rem] font-semibold">{model.topP}%</span>
+          </div>
+        </Field>
+
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="유지 대화 수" hint="컨텍스트 길이">
             <div className="flex items-center gap-2">
@@ -89,6 +97,7 @@ export function ModelSettings() {
             </div>
           </Field>
         </div>
+
       </CardBody>
     </Card>
   );

@@ -10,13 +10,16 @@
  * 주요 export: NirSection
  * ============================================================================
  */
+import { useMemo, useState } from 'react';
 import { Card, CardHeader, CardBody } from '@/shared/ui/Card';
 import { StatusPill } from '@/shared/ui/StatusPill';
 import { Icon } from '@/shared/ui/Icon';
 import { cn } from '@/shared/utils/cn';
 import { useRcStore } from '../store';
 import { NIR_STATUS, OPEN_STATUS, type NirReading } from '../mock';
-import { ConfBar } from './bits';
+
+/** 페이지당 카드 수 (3열 × 2행) */
+const PER_PAGE = 6;
 
 /** 스펙트럼 품질 라벨/톤 */
 const SPECTRUM: Record<NirReading['spectrum'], { label: string; tone: string }> = {
@@ -59,17 +62,17 @@ function CompositionBar({ pvc, pet, pe, etc }: { pvc: number; pet: number; pe: n
   );
 }
 
-/** 라벨 + 값 소형 표기 */
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+/** 소형 지표 (라벨 위 · 값 아래) */
+function Metric({ label, value, tone }: { label: string; value: string; tone?: string }) {
   return (
     <div className="flex flex-col gap-0.5">
-      <span className="text-[0.7rem] text-[var(--fg-subtle)]">{label}</span>
-      <span className="text-[0.82rem] font-medium text-[var(--fg)]">{children}</span>
+      <span className="text-[0.66rem] text-[var(--fg-subtle)]">{label}</span>
+      <span className="tnum text-[0.84rem] font-semibold" style={tone ? { color: `var(--${tone})` } : undefined}>{value}</span>
     </div>
   );
 }
 
-/** 단일 NIR 판독 카드 */
+/** 단일 NIR 판독 카드 (컴팩트 — 상세는 클릭 시 연결 이벤트/LOT) */
 function NirCard({ n, dim, onOpen, linked }: { n: NirReading; dim: boolean; onOpen?: () => void; linked?: string }) {
   const over = n.pvc > n.pvcLimit;
   const sp = SPECTRUM[n.spectrum];
@@ -80,69 +83,50 @@ function NirCard({ n, dim, onOpen, linked }: { n: NirReading; dim: boolean; onOp
     <Wrapper
       onClick={clickable ? onOpen : undefined}
       className={cn(
-        'flex flex-col gap-3 rounded-xl border p-3.5 text-left transition-all',
-        over ? 'border-[var(--amber)]/60 bg-[var(--amber-soft)]' : 'border-[var(--border)] bg-[var(--surface)]',
+        'flex flex-col gap-2.5 rounded-xl border p-3 text-left transition-all',
+        over ? 'border-[var(--amber)]/55 bg-[var(--amber-soft)]/60' : 'border-[var(--border)] bg-[var(--surface)]',
         clickable && 'cursor-pointer hover:border-[var(--border-strong)] hover:bg-[var(--surface-2)]',
         dim && 'pointer-events-none opacity-50',
       )}
     >
-      {/* 헤더: 라인 + 센서 상태 */}
+      {/* 헤더: 라인 + 상태(+ PVC 초과 배지) */}
       <div className="flex items-start justify-between gap-2">
-        <div className="flex flex-col gap-0.5">
-          <span className="flex items-center gap-1.5 text-[0.86rem] font-semibold text-[var(--fg)]">
-            <Icon name="scan-search" size={14} className="text-[var(--fg-muted)]" />
-            {n.line}
+        <div className="min-w-0">
+          <span className="flex items-center gap-1.5 text-[0.85rem] font-semibold text-[var(--fg)]">
+            <Icon name="scan-search" size={14} className="shrink-0 text-[var(--fg-muted)]" />
+            <span className="truncate">{n.line}</span>
           </span>
-          <span className="text-[0.76rem] text-[var(--fg-muted)]">현재 원료 · {n.material}</span>
+          <span className="mt-0.5 block truncate text-[0.72rem] text-[var(--fg-muted)]">{n.material}</span>
         </div>
-        <StatusPill tone={st.tone as never}>{st.label}</StatusPill>
+        <div className="flex shrink-0 flex-col items-end gap-1">
+          <StatusPill tone={st.tone as never}>{st.label}</StatusPill>
+          {over ? (
+            <span className="inline-flex items-center gap-1 rounded-md bg-[var(--red-soft)] px-1.5 py-0.5 text-[0.68rem] font-semibold text-[var(--red)]">
+              <Icon name="alert-triangle" size={11} />PVC 초과
+            </span>
+          ) : null}
+        </div>
       </div>
 
       {/* 재질 구성 */}
-      <div className="flex flex-col gap-1.5">
-        <span className="text-[0.72rem] text-[var(--fg-subtle)]">재질 구성</span>
-        <CompositionBar pvc={n.pvc} pet={n.pet} pe={n.pe} etc={n.etc} />
+      <CompositionBar pvc={n.pvc} pet={n.pet} pe={n.pe} etc={n.etc} />
+
+      {/* 지표 요약: 신뢰도 · PVC · 스펙트럼 */}
+      <div className="grid grid-cols-3 gap-2 border-t border-[var(--border)] pt-2.5">
+        <Metric label="분류 신뢰도" value={`${n.confidence}%`} />
+        <Metric label={`PVC (≤${n.pvcLimit}%)`} value={`${n.pvc}%`} tone={over ? 'red' : undefined} />
+        <Metric label="스펙트럼" value={sp.label} tone={sp.tone} />
       </div>
 
-      {/* 신뢰도 + 스펙트럼 */}
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex flex-col gap-0.5">
-          <span className="text-[0.7rem] text-[var(--fg-subtle)]">분류 신뢰도</span>
-          <ConfBar value={n.confidence} />
-        </div>
-        <div className="flex flex-col items-end gap-0.5">
-          <span className="text-[0.7rem] text-[var(--fg-subtle)]">스펙트럼 품질</span>
-          <span className="tnum text-[0.82rem] font-semibold" style={{ color: `var(--${sp.tone})` }}>{sp.label}</span>
-        </div>
-      </div>
-
-      {/* 교정/수신 */}
-      <div className="grid grid-cols-2 gap-2 border-t border-[var(--border)] pt-2.5">
-        <Field label="마지막 교정일"><span className="tnum">{n.lastCal}</span></Field>
-        <Field label="마지막 수신"><span className="tnum">{n.lastRecv}</span></Field>
-      </div>
-
-      {/* 기준 초과 경고 */}
-      {over ? (
-        <div className="flex flex-col gap-1.5 rounded-lg border border-[var(--red)]/40 bg-[var(--red-soft)] px-3 py-2.5 text-[0.78rem]">
-          <span className="flex items-center gap-1.5 font-semibold text-[var(--red)]">
-            <Icon name="alert-triangle" size={13} className="shrink-0" />PVC 함량 기준 초과
+      {/* 교정/수신 + 상세 링크 */}
+      <div className="flex items-center justify-between gap-2 text-[0.68rem] text-[var(--fg-subtle)]">
+        <span className="tnum truncate">교정 {n.lastCal} · 수신 {n.lastRecv}</span>
+        {clickable ? (
+          <span className="inline-flex shrink-0 items-center gap-0.5 font-medium text-[var(--accent)]">
+            {linked === 'event' ? '이벤트' : 'LOT'} <Icon name="arrow-right" size={11} />
           </span>
-          <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-[var(--fg)]">
-            <span>현재 비율 <span className="tnum font-semibold">{n.pvc}%</span></span>
-            <span>허용 기준 <span className="tnum font-semibold">{n.pvcLimit}% 이하</span></span>
-            <span>초과 정도 <span className="tnum font-semibold text-[var(--red)]">+{Math.round((n.pvc - n.pvcLimit) * 10) / 10}%p</span></span>
-            {n.lot ? <span>관련 원료 LOT <span className="tnum font-semibold">{n.lot}</span></span> : null}
-          </div>
-          <span className="font-medium text-[var(--red)]">재선별 권고</span>
-        </div>
-      ) : null}
-
-      {clickable ? (
-        <div className="flex items-center gap-1 text-[0.7rem] font-medium text-[var(--accent)]">
-          <Icon name="eye" size={11} />{linked === 'event' ? '관련 선별 이벤트 상세 보기 →' : '관련 원료 LOT 추적 →'}
-        </div>
-      ) : null}
+        ) : null}
+      </div>
     </Wrapper>
   );
 }
@@ -154,6 +138,12 @@ export function NirSection() {
   const lots = useRcStore((s) => s.data.lots);
   const openEvent = useRcStore((s) => s.openEvent);
   const openLot = useRcStore((s) => s.openLot);
+
+  // 페이지네이션 (6개/페이지, 3열×2행)
+  const [page, setPage] = useState(0);
+  const pageCount = Math.max(1, Math.ceil(nir.length / PER_PAGE));
+  const cur = Math.min(page, pageCount - 1);
+  const pageNir = useMemo(() => nir.slice(cur * PER_PAGE, cur * PER_PAGE + PER_PAGE), [nir, cur]);
 
   // 판독값 → 관련 미처리 이벤트(같은 라인의 PVC/NIR 이벤트) 또는 관련 원료 LOT 연결
   const linkFor = (n: NirReading): { linked?: string; onOpen?: () => void } => {
@@ -185,13 +175,33 @@ export function NirSection() {
         {nir.length === 0 ? (
           <div className="grid place-items-center py-10 text-[0.86rem] text-[var(--fg-muted)]">NIR 분석 데이터가 없습니다.</div>
         ) : (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {nir.map((n) => {
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {pageNir.map((n) => {
               const link = linkFor(n);
               return <NirCard key={n.id} n={n} dim={nirDown} onOpen={link.onOpen} linked={link.linked} />;
             })}
           </div>
         )}
+
+        {pageCount > 1 ? (
+          <div className="flex items-center justify-center gap-1.5">
+            <button
+              onClick={() => setPage((p) => Math.max(0, p - 1))}
+              disabled={cur === 0}
+              className="grid h-7 w-7 place-items-center rounded-md border border-[var(--border)] text-[var(--fg-muted)] transition-colors hover:bg-[var(--surface-2)] disabled:opacity-40 disabled:hover:bg-transparent"
+            >
+              <Icon name="chevron-right" size={14} className="rotate-180" />
+            </button>
+            <span className="tnum px-1 text-[0.74rem] font-medium text-[var(--fg-muted)]">{cur + 1} / {pageCount}</span>
+            <button
+              onClick={() => setPage((p) => Math.min(pageCount - 1, p + 1))}
+              disabled={cur >= pageCount - 1}
+              className="grid h-7 w-7 place-items-center rounded-md border border-[var(--border)] text-[var(--fg-muted)] transition-colors hover:bg-[var(--surface-2)] disabled:opacity-40 disabled:hover:bg-transparent"
+            >
+              <Icon name="chevron-right" size={14} />
+            </button>
+          </div>
+        ) : null}
 
         <div className="flex items-center gap-1.5 border-t border-[var(--border)] pt-2.5 text-[0.72rem] text-[var(--fg-subtle)]">
           <Icon name="info" size={12} className="shrink-0" />

@@ -92,12 +92,32 @@ export const CLASS_ORDER: DetClass[] = [
 ];
 
 /** 검토 대상 모델 */
-export type ModelKey = 'surface' | 'ppe' | 'env';
+export type ModelKey = 'surface' | 'ppe' | 'env' | 'weld' | 'leak' | 'pack';
 export const MODEL: Record<ModelKey, { name: string; version: string; dataset: string }> = {
   surface: { name: '표면 결함 검출', version: 'surface-defect v4.2', dataset: 'DS-surface-2026Q2' },
   ppe: { name: '안전보호구 검출', version: 'ppe-detect v3.8', dataset: 'DS-ppe-2026Q1' },
   env: { name: '환경 위험 감지', version: 'env-hazard v2.5', dataset: 'DS-env-2026Q2' },
+  weld: { name: '용접 결함 검출', version: 'weld-defect v1.2', dataset: 'DS-weld-2026Q2' },
+  leak: { name: '누출 감지', version: 'leak-detect v2.0', dataset: 'DS-leak-2026Q1' },
+  pack: { name: '포장 검사', version: 'pack-inspect v1.5', dataset: 'DS-pack-2026Q2' },
 };
+
+/* ── 반복 오탐 분석 → 워크스페이스 큐 필터 (그룹 카드 클릭 시) ───────────────── */
+export type WsFilterBy = 'class' | 'camera' | 'hour' | 'model';
+/** 그룹 차원(by)의 오탐 전부를 큐로 (value 없음 = 카드 전체). value가 있으면 그 값만. */
+export interface WsFilter { by: WsFilterBy; value?: string }
+export const WS_FILTER_LABEL: Record<WsFilterBy, string> = { class: '클래스별 오탐', camera: '카메라별 오탐', hour: '시간대별 오탐', model: '모델 버전별 오탐' };
+/** 항목이 워크스페이스 큐 필터에 해당하는지. value가 없으면 그 차원의 오탐 전부 통과. */
+export function matchWsFilter(i: ReviewItem, f: WsFilter): boolean {
+  if (!(i.kind === 'fp' || i.kind === 'mismatch' || i.kind === 'lowConf')) return false;
+  if (f.value === undefined) return true; // 카드(그룹 전체) 선택 → 오탐 전부
+  switch (f.by) {
+    case 'class': return CLASS[i.aiVerdict as DetClass].label === f.value;
+    case 'camera': return i.camera === f.value;
+    case 'hour': return `${i.occurredAt.slice(0, 2)}시대` === f.value;
+    case 'model': return MODEL[i.modelKey].version === f.value;
+  }
+}
 
 /** 미디어 종류 */
 export type Media = 'image' | 'video';

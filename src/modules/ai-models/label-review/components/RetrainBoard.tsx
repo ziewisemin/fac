@@ -10,9 +10,10 @@
  * 주요 export: RetrainBoard, isRetrainReady
  * ============================================================================
  */
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Card, CardHeader, CardBody } from '@/shared/ui/Card';
 import { Icon } from '@/shared/ui/Icon';
+import { cn } from '@/shared/utils/cn';
 import { useReviewStore } from '../store';
 import { CLASS, FP_CAUSE, MODEL, type ReviewItem, type ModelKey, type DetClass, type FpCause } from '../mock';
 
@@ -77,14 +78,26 @@ function ModelCard({ modelKey, items }: { modelKey: ModelKey; items: ReviewItem[
   );
 }
 
+const PER_PAGE = 4; // 재학습 기여 현황: 페이지당 모델 4개
+
 export function RetrainBoard() {
   const items = useReviewStore((s) => s.data.items);
+  const [page, setPage] = useState(1);
   const ready = useMemo(() => items.filter(isRetrainReady), [items]);
+
+  // 모델 수에 무관하게 등록된 모든 모델을 카드로 집계한다.
   const byModel = useMemo(() => {
-    const m: Record<ModelKey, ReviewItem[]> = { surface: [], ppe: [], env: [] };
+    const m = {} as Record<ModelKey, ReviewItem[]>;
+    (Object.keys(MODEL) as ModelKey[]).forEach((k) => { m[k] = []; });
     ready.forEach((i) => m[i.modelKey].push(i));
     return m;
   }, [ready]);
+
+  const modelKeys = Object.keys(byModel) as ModelKey[];
+  const totalPages = Math.max(1, Math.ceil(modelKeys.length / PER_PAGE));
+  const safePage = Math.min(page, totalPages);
+  const start = (safePage - 1) * PER_PAGE;
+  const view = modelKeys.slice(start, start + PER_PAGE);
 
   return (
     <Card className="flex flex-col">
@@ -92,9 +105,32 @@ export function RetrainBoard() {
         title={<span className="flex items-center gap-2"><Icon name="brain-circuit" size={16} className="text-[var(--fg-muted)]" />재학습 기여 현황<span className="tnum text-[0.78rem] font-normal text-[var(--fg-subtle)]">후보 {ready.length}건</span></span>}
         actions={<span className="hidden text-[0.72rem] text-[var(--fg-subtle)] sm:inline">검토·수정된 오탐이 모델 재학습 데이터로 반영됩니다</span>}
       />
-      <CardBody className="grid gap-3 sm:grid-cols-3">
-        {(Object.keys(byModel) as ModelKey[]).map((k) => <ModelCard key={k} modelKey={k} items={byModel[k]} />)}
+      <CardBody className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {view.map((k) => <ModelCard key={k} modelKey={k} items={byModel[k]} />)}
       </CardBody>
+      {modelKeys.length > PER_PAGE ? (
+        <div className="flex items-center justify-between gap-2 border-t border-[var(--border)] px-4 py-2.5">
+          <span className="tnum text-[0.74rem] text-[var(--fg-subtle)]">총 {modelKeys.length}개 모델 중 <span className="font-medium text-[var(--fg-muted)]">{start + 1}–{Math.min(start + PER_PAGE, modelKeys.length)}</span></span>
+          <div className="flex items-center gap-1">
+            <PageBtn disabled={safePage === 1} onClick={() => setPage(safePage - 1)}><Icon name="chevron-right" size={15} className="rotate-180" /></PageBtn>
+            {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
+              <PageBtn key={p} active={p === safePage} onClick={() => setPage(p)}>{p}</PageBtn>
+            ))}
+            <PageBtn disabled={safePage === totalPages} onClick={() => setPage(safePage + 1)}><Icon name="chevron-right" size={15} /></PageBtn>
+          </div>
+        </div>
+      ) : null}
     </Card>
+  );
+}
+
+function PageBtn({ active, disabled, onClick, children }: { active?: boolean; disabled?: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button type="button" onClick={onClick} disabled={disabled}
+      className={cn('inline-flex h-8 min-w-[2rem] items-center justify-center rounded-md px-2 text-[0.78rem] font-medium tabular-nums transition-colors',
+        active ? 'bg-[var(--accent)] text-[var(--accent-fg)]' : 'text-[var(--fg-muted)] hover:bg-[var(--surface-2)] hover:text-[var(--fg)]',
+        disabled && 'cursor-not-allowed opacity-40 hover:bg-transparent')}>
+      {children}
+    </button>
   );
 }

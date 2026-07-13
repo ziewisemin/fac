@@ -98,7 +98,6 @@ function Banner({ icon, children }: { icon: string; children: React.ReactNode })
 export default function AiAssistantPage() {
   const loading = useAssistantStore((s) => s.loading);
   const data = useAssistantStore((s) => s.data);
-  const openChat = useAssistantStore((s) => s.openChat);
   const toast = useAssistantStore((s) => s.toast);
   const [tab, setTab] = useState<TabId>('overview');
 
@@ -106,17 +105,12 @@ export default function AiAssistantPage() {
 
   return (
     <div className="grid gap-5">
-      {/* 설명 문구 + 비서 열기 + 연결 상태 */}
+      {/* 설명 문구 + 연결 상태 */}
       <div className="-mt-3 flex flex-wrap items-center justify-between gap-3">
         <p className="max-w-[52ch] text-[0.85rem] text-[var(--fg-muted)] break-keep">
           자연어로 공장 AI 콘솔의 정보를 조회하고, 업무를 작성·실행하도록 AI 비서의 권한과 동작 정책을 설정합니다.
         </p>
-        <div className="flex flex-wrap items-center gap-3">
-          <button onClick={openChat} className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-[0.82rem] font-semibold text-[var(--accent-fg)]" style={{ background: 'var(--accent)' }}>
-            <Icon name="bot" size={15} />AI 비서 열기
-          </button>
-          <FreshnessBadge />
-        </div>
+        <FreshnessBadge />
       </div>
 
       {!data.ok ? (

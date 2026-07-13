@@ -11,7 +11,7 @@
  * ============================================================================
  */
 import { create } from 'zustand';
-import { buildReviewData, reindex, type ReviewData, type ReviewItem, type Scenario, type DetClass, type Priority, type FpCause, type ModelKey } from './mock';
+import { buildReviewData, reindex, type ReviewData, type ReviewItem, type Scenario, type DetClass, type Priority, type FpCause, type ModelKey, type WsFilter } from './mock';
 
 /** KPI 카드 목록 모달 필터 (주간 재발률은 반복 분석으로 연결하므로 제외) */
 export type KpiFilter = null | 'fpPending' | 'fnPending' | 'urgent' | 'unassigned' | 'freeze';
@@ -25,6 +25,8 @@ interface ReviewState {
   kpiFilter: KpiFilter;
   /** 검토 워크스페이스 대상 항목 id (열림) */
   workspaceId: string | null;
+  /** 워크스페이스 큐 필터 (반복 오탐 분석 그룹에서 진입 시) */
+  wsFilter: WsFilter | null;
   /** 반복 오탐 분석 모달 */
   repeatOpen: boolean;
   /** 일괄 선택된 항목 id */
@@ -44,6 +46,8 @@ interface ReviewState {
   refresh: () => void;
   setKpiFilter: (k: KpiFilter) => void;
   openWorkspace: (id: string) => void;
+  openWorkspaceFiltered: (filter: WsFilter, id: string) => void;
+  clearWsFilter: () => void;
   closeWorkspace: () => void;
   openRepeat: () => void;
   closeRepeat: () => void;
@@ -75,7 +79,7 @@ function loadThen(set: (p: Partial<ReviewState>) => void, scenario: Scenario, ex
   window.setTimeout(() => {
     set({
       loading: false, scenario, data,
-      kpiFilter: null, workspaceId: null, repeatOpen: false, selected: [],
+      kpiFilter: null, workspaceId: null, wsFilter: null, repeatOpen: false, selected: [],
       assign: null, bulk: null, retrain: null, batch: null,
       ...extra,
     });
@@ -88,6 +92,7 @@ export const useReviewStore = create<ReviewState>((set, get) => ({
   data: initial,
   kpiFilter: null,
   workspaceId: null,
+  wsFilter: null,
   repeatOpen: false,
   selected: [],
   assign: null,
@@ -101,7 +106,9 @@ export const useReviewStore = create<ReviewState>((set, get) => ({
   refresh: () => loadThen((p) => set(p), get().scenario),
   setKpiFilter: (k) => set({ kpiFilter: k }),
   openWorkspace: (id) => set({ workspaceId: id }),
-  closeWorkspace: () => set({ workspaceId: null }),
+  openWorkspaceFiltered: (filter, id) => set({ wsFilter: filter, workspaceId: id }),
+  clearWsFilter: () => set({ wsFilter: null }),
+  closeWorkspace: () => set({ workspaceId: null, wsFilter: null }),
   openRepeat: () => set({ repeatOpen: true }),
   closeRepeat: () => set({ repeatOpen: false }),
   toggleSelect: (id) =>

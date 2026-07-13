@@ -96,9 +96,9 @@ export const USER_SCOPES: UserScope[] = ['현재 화면만', '현재 공장', '�
 /** 승인자 역할 옵션 (액션별 승인자 지정) · 시스템 역할 기반 조합 */
 export const APPROVER_ROLES: string[] = ['관리자', '관제자·관리자', '안전 담당자·관리자', '정비 담당자·관리자', '품질 담당자·관리자', 'AI 담당자·관리자'];
 
-/** 승인 단계 */
-export type ApprovalLevel = '1단계' | '2단계';
-export const APPROVAL_LEVELS: ApprovalLevel[] = ['1단계', '2단계'];
+/** 승인 단계 (사용 안함 = 이 액션은 승인 없이 진행) */
+export type ApprovalLevel = '1단계' | '2단계' | '사용 안함';
+export const APPROVAL_LEVELS: ApprovalLevel[] = ['1단계', '2단계', '사용 안함'];
 
 /* ── 타입 ────────────────────────────────────────────────────────────────── */
 
@@ -185,7 +185,7 @@ export interface ApprovalPolicy {
   autoCancelOnFail: boolean; // 실패 시 자동 취소
   twoStep: boolean;          // 2단계 승인(고위험)
   emergency: boolean;        // 긴급 승인 경로
-  approvers: { actionId: string; action: string; approverRole: string; level: ApprovalLevel }[];
+  approvers: { actionId: string; action: string; approverRole: string; approverRole2?: string; level: ApprovalLevel }[];
 }
 
 export interface AssistantStatus {
@@ -228,6 +228,7 @@ export interface ModelConfig {
   language: RespLang;       // 응답 언어
   verbosity: Verbosity;     // 응답 길이
   temperature: number;      // 창의성 0~100
+  topP: number;             // 다양성(top-p) 0~100
   contextTurns: number;     // 유지 대화 수
   maxTokens: number;        // 응답 최대 토큰
 }
@@ -465,7 +466,7 @@ function baseApproval(): ApprovalPolicy {
     approvers: [
       { actionId: 'A-10', action: '작업 지시 생성', approverRole: '관제자·관리자', level: '1단계' },
       { actionId: 'A-11', action: '담당자 배정', approverRole: '관제자·관리자', level: '1단계' },
-      { actionId: 'A-12', action: '알림·방송 발송', approverRole: '안전 담당자·관리자', level: '2단계' },
+      { actionId: 'A-12', action: '알림·방송 발송', approverRole: '안전 담당자·관리자', approverRole2: '관리자', level: '2단계' },
     ],
   };
 }
@@ -478,10 +479,10 @@ function baseSecurity(): SecurityConfig {
       { id: 'SG-3', label: '권한 범위 밖 조회 차단', on: true, locked: true, note: '역할 권한 초과 데이터 접근 차단' },
       { id: 'SG-4', label: '감사 로그 삭제 차단', on: true, locked: true, note: '감사 로그는 삭제 불가' },
       { id: 'SG-5', label: '고위험 액션 이중 확인', on: true, locked: true, note: '승인 기반 고위험 액션 재확인' },
-      { id: 'SG-6', label: '민감정보 마스킹', on: true, note: '응답 내 개인정보·연락처 마스킹' },
+      { id: 'SG-9', label: 'API 키·시크릿 노출 금지', on: true, locked: true, note: '자격증명 노출 차단' },
       { id: 'SG-7', label: '자연어 요청 원문 보관', on: true, note: '요청 원문·AI 해석을 감사용으로 보관' },
       { id: 'SG-8', label: '오래된 데이터 경고', on: true, note: '지연·미갱신 데이터에 경고 표시' },
-      { id: 'SG-9', label: 'API 키·시크릿 노출 금지', on: true, locked: true, note: '자격증명 노출 차단' },
+      { id: 'SG-6', label: '민감정보 마스킹', on: true, note: '응답 내 개인정보·연락처 마스킹' },
       { id: 'SG-10', label: '응답 출력 필터링', on: false, note: '부적절·유해 표현 필터(선택)' },
     ],
     rateLimitPerMin: 30,
@@ -499,6 +500,7 @@ function baseModel(): ModelConfig {
     language: '한국어',
     verbosity: '보통',
     temperature: 25,
+    topP: 90,
     contextTurns: 12,
     maxTokens: 1200,
   };

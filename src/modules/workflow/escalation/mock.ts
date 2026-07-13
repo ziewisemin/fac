@@ -119,6 +119,9 @@ function baseLive(): LiveEsc[] {
     { id: 'ESC-3016', target: 'WO-240711-036', targetType: '작업 지시', policyName: '작업 지시 기한 초과 보고', currentStage: 3, state: '3단계 진행', startedAt: '어제 17:00', lastNotifiedAt: '09:20', nextAt: '11:20', recipient: '관리자', confirmed: false, assignee: '한품질' },
     { id: 'ESC-3012', target: 'EVT-240712-009', targetType: '이벤트', policyName: 'CRITICAL 이벤트 보고', currentStage: 1, state: '수신 확인', startedAt: '06:50', lastNotifiedAt: '06:55', nextAt: '—', recipient: '라인 책임자', confirmed: true, assignee: '정품질' },
     { id: 'ESC-3008', target: 'EVT-240710-121', targetType: '이벤트', policyName: '환경 기준 초과 보고', currentStage: 2, state: '응답 없음', startedAt: '어제 21:00', lastNotifiedAt: '어제 21:40', nextAt: '—', recipient: '야간 당직', confirmed: false, assignee: '정환경' },
+    { id: 'ESC-3005', target: 'EVT-240712-006', targetType: '이벤트', policyName: 'RUL 7일 이내 보고', currentStage: 1, state: '1단계 진행', startedAt: '08:00', lastNotifiedAt: '08:04', nextAt: '12:00', recipient: '보전팀장', confirmed: false, assignee: '한보전' },
+    { id: 'ESC-3002', target: 'WO-240712-015', targetType: '작업 지시', policyName: '작업 지시 기한 초과 보고', currentStage: 2, state: '2단계 진행', startedAt: '07:00', lastNotifiedAt: '08:30', nextAt: '09:00', recipient: '부서장', confirmed: false, assignee: '정품질' },
+    { id: 'ESC-2998', target: 'EVT-240711-088', targetType: '이벤트', policyName: '안전 PPE 위반 보고', currentStage: 0, state: '1단계 진행', startedAt: '08:10', lastNotifiedAt: '08:10', nextAt: '08:20', recipient: '안전관리자', confirmed: false, assignee: '최안전' },
   ];
 }
 

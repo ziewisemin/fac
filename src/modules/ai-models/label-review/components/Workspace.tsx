@@ -21,7 +21,7 @@ import { BBoxEditor, shapeBBox, type EditorShape } from '@/shared/ui/BBoxEditor'
 import { cn } from '@/shared/utils/cn';
 import { useReviewStore } from '../store';
 import {
-  CLASS, CLASS_ORDER, KIND, MODEL, REVIEW_STATUS, OPEN_STATUS, FP_CAUSE,
+  CLASS, CLASS_ORDER, KIND, MODEL, REVIEW_STATUS, OPEN_STATUS, FP_CAUSE, WS_FILTER_LABEL, matchWsFilter,
   type ReviewItem, type DetClass, type Box, type FpCause,
 } from '../mock';
 import { KindChip, ClassChip, Thumb } from './bits';
@@ -121,6 +121,8 @@ export function Workspace() {
   const openRetrain = useReviewStore((s) => s.openRetrain);
   const selected = useReviewStore((s) => s.selected);
   const toggleSelect = useReviewStore((s) => s.toggleSelect);
+  const wsFilter = useReviewStore((s) => s.wsFilter);
+  const clearWsFilter = useReviewStore((s) => s.clearWsFilter);
 
   const [onlyOpen, setOnlyOpen] = useState(true);
   const [workerClass, setWorkerClass] = useState<DetClass>('normal');
@@ -142,7 +144,11 @@ export function Workspace() {
   );
 
   const item = useMemo(() => items.find((i) => i.id === workspaceId) ?? null, [items, workspaceId]);
-  const navList = useMemo(() => (onlyOpen ? items.filter((i) => OPEN_STATUS.includes(i.status)) : items), [items, onlyOpen]);
+  // 반복 오탐 분석 그룹 필터가 있으면 그 그룹 전체(상태 무관)를 큐로, 없으면 미검토/전체 필터.
+  const navList = useMemo(() => (
+    wsFilter ? items.filter((i) => matchWsFilter(i, wsFilter))
+      : onlyOpen ? items.filter((i) => OPEN_STATUS.includes(i.status)) : items
+  ), [items, onlyOpen, wsFilter]);
   const idx = navList.findIndex((i) => i.id === workspaceId);
 
   // 항목 전환 시 로컬 편집 상태 초기화
@@ -259,10 +265,16 @@ export function Workspace() {
         <div className="flex min-h-0 flex-col gap-2">
           <div className="flex items-center justify-between gap-2">
             <span className="text-[0.78rem] font-semibold text-[var(--fg-muted)]">검토 큐 <span className="tnum">{navList.length}</span></span>
-            <select value={onlyOpen ? 'open' : 'all'} onChange={(e) => setOnlyOpen(e.target.value === 'open')} className="h-7 rounded-md border border-[var(--border)] bg-[var(--surface)] px-1.5 text-[0.72rem] font-medium">
-              <option value="open">미검토</option>
-              <option value="all">전체</option>
-            </select>
+            {wsFilter ? (
+              <button onClick={clearWsFilter} className="inline-flex items-center gap-1 rounded-md bg-[var(--accent-soft)] px-2 py-1 text-[0.72rem] font-medium text-[var(--accent)] hover:opacity-90" title="필터 해제">
+                {WS_FILTER_LABEL[wsFilter.by]}{wsFilter.value ? `: ${wsFilter.value}` : ''}<Icon name="x" size={12} />
+              </button>
+            ) : (
+              <select value={onlyOpen ? 'open' : 'all'} onChange={(e) => setOnlyOpen(e.target.value === 'open')} className="h-7 rounded-md border border-[var(--border)] bg-[var(--surface)] px-1.5 text-[0.72rem] font-medium">
+                <option value="open">미검토</option>
+                <option value="all">전체</option>
+              </select>
+            )}
           </div>
           <div className="flex items-center gap-1.5">
             <button onClick={() => go(-1)} className="flex-1 rounded-md border border-[var(--border)] px-2 py-1 text-[0.74rem] font-medium hover:bg-[var(--surface-2)]">← 이전</button>
